@@ -1,0 +1,26 @@
+name = "xmas-photo-phun"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+# Settings you can tweak (secrets like API keys are set with `npx wrangler secret put`)
+[vars]
+MODEL = "claude-sonnet-5-5"   # the Claude model that judges photos
+CHALLENGE_MINUTES = "15"      # how long each challenge runs
+VOTE_MINUTES = "3"            # how long each voting round runs
+VOTE_EVERY = "3"              # a voting round after every N challenges
+MAX_PER_CHALLENGE = "3"       # photos each guest can send per challenge
+USE_APPROVALS = "true"        # hold mistletoe photos for host approval
+REPLY_TEXTS = "true"          # text guests back with their score
+BROADCAST = "false"           # text everyone when a new challenge starts
+
+[[durable_objects.bindings]]
+name = "GAME"
+class_name = "Game"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Game"]
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "xmas-photo-phun"

@@ -1,0 +1,13 @@
+{
+  "name": "xmas-photo-phun-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "simulate": "node scripts/simulate.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

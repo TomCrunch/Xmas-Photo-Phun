@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Host · Xmas Photo Phun</title>
+<script src="config.js"></script>
+<style>
+  :root { --pine:#0b2620; --pine-2:#123a30; --berry:#c8323f; --gold:#f2c46d; --cream:#fff6e6; --mist:rgba(255,246,230,.65); --line:rgba(255,246,230,.14); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--pine); color: var(--cream); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 14px 14px 80px; max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 20px; margin-bottom: 12px; }
+  h1 span { color: var(--gold); }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: var(--mist); margin: 22px 0 8px; }
+  .card { background: var(--pine-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .status .phase { font-size: 22px; font-weight: 700; }
+  .status .sub { color: var(--mist); margin-top: 2px; }
+  .status .clock { font-size: 34px; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; margin-top: 6px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  button { font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 14px 10px; background: rgba(255,246,230,.1); color: var(--cream); cursor: pointer; }
+  button:active { transform: scale(.97); }
+  button.primary { background: var(--berry); }
+  button.gold { background: var(--gold); color: #2a1d05; }
+  button.small { padding: 8px 12px; font-size: 14px; border-radius: 9px; }
+  button.wide { grid-column: 1 / -1; }
+  .toggle { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; color: var(--mist); }
+  .msg { margin-top: 10px; color: var(--gold); min-height: 1.2em; }
+  .photos { display: grid; gap: 10px; }
+  .ph { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: center; }
+  .ph img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; background: #000; }
+  .ph .meta { font-size: 14px; }
+  .ph .meta b { color: var(--gold); }
+  .ph .meta .cap { color: var(--mist); margin: 2px 0 6px; }
+  .ph .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { font-size: 12px; padding: 2px 7px; border-radius: 99px; background: rgba(255,246,230,.12); margin-left: 4px; }
+  .tag.hidden, .tag.error { background: var(--berry); }
+  .tag.pending { background: var(--gold); color: #2a1d05; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  td { padding: 7px 4px; border-bottom: 1px solid var(--line); }
+  td.r { text-align: right; }
+  select, input { font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: #06140f; color: var(--cream); width: 100%; }
+  .row { display: flex; gap: 8px; margin-top: 8px; }
+  .login { margin-top: 40px; }
+  .muted { color: var(--mist); font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>🎄 Xmas Photo <span>Phun</span> · Host</h1>
+
+<div id="login" class="card login" style="display:none">
+  <p>Enter the host key you set when deploying.</p>
+  <div class="row"><input id="keyIn" type="password" placeholder="Host key"><button class="primary" onclick="saveKey()">Go</button></div>
+  <p class="msg" id="loginMsg"></p>
+</div>
+
+<div id="app" style="display:none">
+  <div class="card status">
+    <div class="phase" id="phase">…</div>
+    <div class="sub" id="sub"></div>
+    <div class="clock" id="clock"></div>
+    <div class="grid" id="controls"></div>
+    <div class="toggle"><span>Auto-advance when the timer runs out</span><input type="checkbox" id="auto" style="width:auto;transform:scale(1.5)" onchange="act('auto',{on:this.checked})"></div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <h2>Needs your OK <span id="pendCount"></span></h2>
+  <div class="card photos" id="pending"><p class="muted">Nothing waiting.</p></div>
+
+  <h2>Jump to a challenge</h2>
+  <div class="card">
+    <div class="row"><select id="goto"></select><button class="small" onclick="act('goto',{idx:$('goto').value})">Go</button></div>
+  </div>
+
+  <h2>Players</h2>
+  <div class="card"><table id="roster"></table></div>
+
+  <h2>All photos</h2>
+  <div class="card photos" id="all"></div>
+
+  <h2>Danger zone</h2>
+  <div class="card">
+    <p class="muted">Wipes all players, photos and scores (use after your dry run).</p>
+    <div class="row"><input id="resetIn" placeholder="Type RESET"><button class="small" onclick="act('reset',{confirm:$('resetIn').value})">Reset game</button></div>
+    <div class="row"><button class="small" onclick="act('rejudge')">Re-judge stuck photos</button><span class="muted" id="stuck"></span></div>
+  </div>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const API = (params.get("api") || window.PHUN_API || "").replace(/\/$/, "");
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let KEY = params.get("key") || localStorage.getItem("phunHostKey") || "";
+let S = null, offset = 0;
+const imgCache = new Map();
+
+function saveKey() { KEY = $("keyIn").value.trim(); try { localStorage.setItem("phunHostKey", KEY); } catch {} load(); }
+
+async function api(path, opts = {}) {
+  const res = await fetch(API + path, { ...opts, headers: { "content-type": "application/json", "x-host-key": KEY, ...(opts.headers || {}) } });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) throw Object.assign(new Error("Wrong host key"), { auth: true });
+  if (!res.ok) throw new Error(data.error || res.status);
+  return data;
+}
+
+async function act(action, args = {}) {
+  if (action === "finale" && !confirm("End the game and show the winner?")) return;
+  try {
+    const r = await api("/api/host", { method: "POST", body: JSON.stringify({ action, ...args }) });
+    $("msg").textContent = r.rejudging != null ? `Re-judging ${r.rejudging} photo(s)…` : "Done ✓";
+    if (action === "reset") $("resetIn").value = "";
+  } catch (e) { $("msg").textContent = e.message; }
+  setTimeout(() => ($("msg").textContent = ""), 3000);
+  load();
+}
+
+async function thumb(img, id) {
+  if (imgCache.has(id)) { img.src = imgCache.get(id); return; }
+  try {
+    const res = await fetch(`${API}/photo/${id}`, { headers: { "x-host-key": KEY } });
+    if (!res.ok) return;
+    const url = `data:${res.headers.get("x-photo-type") || "image/jpeg"};base64,${await res.text()}`;
+    imgCache.set(id, url);
+    img.src = url;
+  } catch {}
+}
+
+function btn(label, action, args = {}, cls = "") {
+  return `<button class="${cls}" onclick="act(${esc(JSON.stringify(action))}, ${esc(JSON.stringify(args))})">${label}</button>`;
+}
+
+function render(st) {
+  S = st;
+  const phaseName = { lobby: "Lobby: waiting to start", challenge: "Challenge running", voting: "Voting", finale: "Game over" }[st.phase];
+  $("phase").textContent = phaseName;
+  $("sub").textContent = st.challenge && st.phase !== "lobby"
+    ? `${st.challenge.n}/${st.challenge.total} · ${st.challenge.emoji} ${st.challenge.title} · ${st.players} players · ${st.photos} photos`
+    : `${st.players} players joined`;
+  $("auto").checked = st.auto;
+
+  let c = "";
+  if (st.phase === "lobby") c = btn("▶ Start game", "start", {}, "primary wide");
+  if (st.phase === "challenge") {
+    c = btn("Next ⏭", "next", {}, "primary") + btn("+5 min", "extend") +
+        (st.paused ? btn("▶ Resume", "resume", {}, "gold") : btn("⏸ Pause", "pause")) +
+        btn("🗳 Vote now", "vote") + btn("⏮ Previous", "prev") + btn("🏆 End game", "finale");
+  }
+  if (st.phase === "voting") c = btn("Close vote ⏭", "endvote", {}, "primary") + btn("+5 min", "extend") +
+        (st.paused ? btn("▶ Resume", "resume", {}, "gold") : btn("⏸ Pause", "pause")) + btn("🏆 End game", "finale");
+  if (st.phase === "finale") c = `<p class="muted wide" style="grid-column:1/-1">The TV is showing the winner and a slideshow. Use “Jump to a challenge” to keep playing.</p>`;
+  if ($("controls").dataset.c !== c) { $("controls").innerHTML = c; $("controls").dataset.c = c; }
+
+  const sel = $("goto");
+  if (!sel.options.length) sel.innerHTML = st.challenges.map((ch, i) => `<option value="${i}">${i + 1}. ${esc(ch.title)}</option>`).join("");
+
+  // pending
+  $("pendCount").textContent = st.pending.length ? `(${st.pending.length})` : "";
+  renderPhotos($("pending"), st.pending, (p) =>
+    btn("✓ Show on TV", "approve", { id: p.id }, "small gold") + btn("✕ Hide", "hide", { id: p.id }, "small"),
+    "Nothing waiting.");
+  renderPhotos($("all"), st.all, (p) =>
+    p.status === "live" ? btn("Hide", "hide", { id: p.id }, "small") :
+    p.status === "hidden" || p.status === "pending" ? btn("Show", "approve", { id: p.id }, "small") : "",
+    "No photos yet.", true);
+
+  $("roster").innerHTML = st.roster.map((r) => `<tr><td>${esc(r.name)} <span class="muted">${esc(r.masked)}</span></td><td class="r">${r.photos} 📷</td><td class="r"><b>${r.total}</b></td>
+    <td class="r"><button class="small" onclick="rename(${esc(JSON.stringify(r.phone))}, ${esc(JSON.stringify(r.name))})">✎</button></td></tr>`).join("") ||
+    `<tr><td class="muted">Nobody yet. Guests join by texting their name.</td></tr>`;
+  $("stuck").textContent = st.stuck ? `${st.stuck} stuck` : "";
+}
+
+function renderPhotos(box, list, buttons, emptyMsg, showStatus) {
+  const key = JSON.stringify(list.map((p) => [p.id, p.status]));
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  if (!list.length) { box.innerHTML = `<p class="muted">${emptyMsg}</p>`; return; }
+  box.innerHTML = list.map((p) => `<div class="ph"><img data-id="${p.id}" alt="">
+    <div class="meta"><b>${esc(p.name)}</b> +${p.score ?? 0}${showStatus && p.status !== "live" ? `<span class="tag ${p.status}">${p.status}</span>` : ""}
+      <div class="muted">${esc(p.challengeTitle)}</div><div class="cap">${esc(p.caption || "")}</div>
+      <div class="btns">${buttons(p)}</div></div></div>`).join("");
+  box.querySelectorAll("img[data-id]").forEach((img) => thumb(img, Number(img.dataset.id)));
+}
+
+function rename(phone, name) {
+  const n = prompt("New name for this player:", name);
+  if (n) act("rename", { phone, name: n });
+}
+
+function tick() {
+  if (!S) return;
+  let ms = S.paused ? S.remaining : S.endsAt ? S.endsAt - (Date.now() + offset) : null;
+  if (S.phase === "lobby" || S.phase === "finale" || ms == null) { $("clock").textContent = ""; return; }
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  $("clock").textContent = `${S.paused ? "⏸ " : ""}${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+async function load() {
+  if (!API || API.includes("YOUR-SUBDOMAIN")) { $("login").style.display = "block"; $("loginMsg").textContent = "Set your backend URL in docs/config.js first."; return; }
+  if (!KEY) { $("login").style.display = "block"; $("app").style.display = "none"; return; }
+  try {
+    const t0 = Date.now();
+    const st = await api("/api/host/state");
+    offset = st.serverNow - (t0 + Date.now()) / 2;
+    try { localStorage.setItem("phunHostKey", KEY); } catch {}
+    $("login").style.display = "none";
+    $("app").style.display = "block";
+    render(st);
+  } catch (e) {
+    if (e.auth) { KEY = ""; try { localStorage.removeItem("phunHostKey"); } catch {} $("login").style.display = "block"; $("app").style.display = "none"; $("loginMsg").textContent = "That host key didn't work."; }
+    else $("msg").textContent = "Can't reach the game. Retrying…";
+  }
+}
+
+load();
+setInterval(load, 4000);
+setInterval(tick, 250);
+</script>
+</body>
+</html>

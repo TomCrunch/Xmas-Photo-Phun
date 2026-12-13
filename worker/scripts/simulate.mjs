@@ -14,6 +14,7 @@ const URL_ = (args.url || "http://localhost:8787").replace(/\/$/, "");
 const KEY = args.key || "";
 const GUESTS = Number(args.guests || 6);
 const MODE = args.mode || "join+photos"; // join+photos | photos | vote
+const SIM = Number(args.sim || 2); // which SIM the fake texts arrive on
 const NAMES = ["Gary", "Kate", "Priya", "Marcus", "Jen", "Dave", "Lena", "Tony", "Becca", "Sam"];
 
 const phone = (i) => `+1952555${String(1000 + i).slice(-4)}`;
@@ -24,7 +25,7 @@ async function send(event, payload) {
     deviceId: "sim-device",
     event,
     id: `sim-${Date.now()}-${n}`,
-    payload: { messageId: `m-${Date.now()}-${n++}`, recipient: "+19525550123", simNumber: 1, receivedAt: new Date().toISOString(), ...payload },
+    payload: { messageId: `m-${Date.now()}-${n++}`, recipient: "+19525550123", simNumber: SIM, receivedAt: new Date().toISOString(), ...payload },
     webhookId: "sim",
   });
   const ts = String(Math.floor(Date.now() / 1000));

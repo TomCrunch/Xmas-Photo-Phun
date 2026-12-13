@@ -74,7 +74,11 @@ async function webhook(req, env, ctx) {
   const evt = JSON.parse(raw);
   const p = evt.payload || {};
   const g = game(env);
-  const dedupe = `${evt.deviceId}:${evt.event}:${p.messageId || evt.id}`;
+  // Only play on the party line. On a dual-SIM phone, texts to your personal number are ignored.
+  if (env.GAME_SIM && p.simNumber != null && String(p.simNumber) !== String(env.GAME_SIM)) {
+    return json({ ok: true, ignored: "other SIM" });
+  }
+  const dedupe = `${evt.deviceId}:${evt.event}:${p.messageId || evt.id}:${p.receivedAt || ""}`;
   if (!(await g.firstTime(dedupe))) return json({ ok: true, duplicate: true });
 
   try {

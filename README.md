@@ -3,7 +3,7 @@
 A photo scavenger hunt for a party. Guests text photos to a phone number, Claude judges each one against the current challenge and writes a funny caption, and everything shows up live on the TV: the photo wall, the leaderboard, voting rounds and a finale slideshow.
 
 ```
-Guest's phone ──text/photo──▶ Spare Android (SMS Gate app)
+Guest's phone ──text/photo──▶ Your Pixel (SMS Gate app, party line SIM)
                                    │ webhook
                                    ▼
                      Cloudflare Worker (this repo's /worker)
@@ -30,16 +30,19 @@ The challenges are in [`worker/src/challenges.js`](worker/src/challenges.js), so
 
 ## Setup (about an hour, do it before the party)
 
-### 1. The phone
+### 1. The phone (your Pixel, using its second line)
 
-Use the Galaxy S10e with a physical SIM for the party number. (Backup option: the Pixel, with SMS Gate set to use the second line.)
+The game runs on your own Pixel, which has two numbers: your personal one and the party line. The game only answers texts to the party line and only replies from it. Texts to your personal number are ignored.
 
 1. Install **SMS Gate** ("SMS Gateway for Android") from the Play Store or [sms-gate.app](https://sms-gate.app).
 2. Open it, give it the permissions it asks for (SMS, phone, notifications), and turn on **Cloud server**. Tap **Online** on the Home tab.
 3. Write down the **username** and **password** shown on the Home tab.
 4. Go to **Settings → Webhooks** and copy the **Signing Key**.
-5. In your regular Messages app, make sure **auto-download MMS** is on. Leave Messages as the default texting app.
-6. Turn off **battery optimization** for SMS Gate, keep the phone on Wi-Fi, and keep it plugged in.
+5. Find out which SIM is the party line. In Android **Settings → Network & internet → SIMs**, the order there is usually SIM 1 and SIM 2. Put that number in `GAME_SIM` in [`worker/wrangler.toml`](worker/wrangler.toml) (it's set to `2` now). The dry run below double-checks it.
+6. In Google Messages, make sure **auto-download MMS** is on. Leave Messages as the default texting app.
+7. **Settings → Apps → SMS Gate → App battery usage → Unrestricted**, so Android doesn't put it to sleep mid-party.
+
+**On party night:** keep the Pixel charging and on Wi-Fi, and don't force-close SMS Gate. Guest texts will land in Google Messages, so mute those conversations or turn off Messages notifications for the night. Afterward you can archive them in one go.
 
 ### 2. Claude API key
 
@@ -97,10 +100,11 @@ On the TV, open the TV page in the browser and go full screen.
 ## Dry run (do this a few days before)
 
 1. Open the TV page and the host page.
-2. From your own phone, text your name to the party number. You should get a welcome text, and your name pops up on the TV.
-3. Tap **Start game** on the host page, then text a real photo. Within about 10 seconds it should appear on the TV with a caption, and you'll get a text with your score.
-4. Try `SCORE`, a second photo, **Vote now**, and voting with `1`/`2`.
-5. When you're done, go to the host page, type `RESET` and tap **Reset game**.
+2. Have Kate (or anyone) text their name to the party number. They should get a welcome text **from the party number**, and their name pops up on the TV. (You can't easily text the party line from the Pixel itself.)
+3. Have them text your **personal** number too. They should get **no** game reply. If they do, or if step 2 got no reply, switch `GAME_SIM` between 1 and 2 and redeploy.
+4. Tap **Start game** on the host page, then have them text a real photo. Within about 10 seconds it should appear on the TV with a caption, and they'll get a text with their score.
+5. Try `SCORE`, a second photo, **Vote now**, and voting with `1`/`2`.
+6. When you're done, go to the host page, type `RESET` and tap **Reset game**.
 
 **No phone handy?** You can fake a party from a computer:
 
@@ -113,7 +117,7 @@ node scripts/simulate.mjs --url https://xmas-photo-phun.yourname.workers.dev --k
 
 ## Party-day checklist
 
-- [ ] Gateway phone: plugged in, on Wi-Fi, SMS Gate shows **Online**, battery optimization off
+- [ ] Pixel: charging, on Wi-Fi, SMS Gate shows **Online**, battery usage Unrestricted, Messages notifications muted
 - [ ] TV page full screen in the lobby. Check the number and QR code look right
 - [ ] Host page open on your phone (it remembers the host key)
 - [ ] Game reset after the dry run
@@ -137,6 +141,7 @@ In [`worker/wrangler.toml`](worker/wrangler.toml) under `[vars]` (redeploy after
 | `USE_APPROVALS` | `true` | Hold mistletoe photos for host approval |
 | `REPLY_TEXTS` | `true` | Text guests their score |
 | `BROADCAST` | `false` | Also text everyone when a new challenge or vote starts (lots of texts, see below) |
+| `GAME_SIM` | `2` | Which SIM on the phone is the party line. Texts to the other SIM are ignored |
 
 **Optional Google Sheet log:** see [`sheets/Code.gs`](sheets/Code.gs).
 
@@ -148,7 +153,7 @@ In [`worker/wrangler.toml`](worker/wrangler.toml) under `[vars]` (redeploy after
 
 ## Troubleshooting
 
-- **Replies stop and the gateway phone shows "SMS Gate is sending a large number of messages":** tap **Allow** (and "always allow" if offered). Android limits how many texts an app can send in a short time.
+- **Replies stop and the Pixel shows "SMS Gate is sending a large number of messages":** tap **Allow** (and "always allow" if offered). Android limits how many texts an app can send in a short time.
 - **Photos don't show up:** check that SMS Gate is Online and MMS auto-download is on in Messages. In the Cloudflare dashboard, Workers → xmas-photo-phun → Logs shows each incoming message.
 - **A photo got stuck ("judging"):** host page → **Re-judge stuck photos**.
 - **"Exceeded CPU" errors in the logs:** very large photos can go over the free Workers plan's CPU limit. Upgrade to Workers Paid ($5, cancel after the party).

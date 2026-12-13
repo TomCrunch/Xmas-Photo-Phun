@@ -34,6 +34,7 @@ export async function sendSms(env, to, text) {
     ttl: 3600,
   };
   if (env.SMSGATE_DEVICE_ID) body.deviceId = env.SMSGATE_DEVICE_ID;
+  if (env.GAME_SIM) body.simNumber = Number(env.GAME_SIM); // reply from the party line, not your personal number
   const res = await fetch(`${base}/messages?skipPhoneValidation=true`, {
     method: "POST",
     headers: {

@@ -12,6 +12,7 @@ MAX_PER_CHALLENGE = "3"       # photos each guest can send per challenge
 USE_APPROVALS = "true"        # hold mistletoe photos for host approval
 REPLY_TEXTS = "true"          # text guests back with their score
 BROADCAST = "false"           # text everyone when a new challenge starts
+GAME_SIM = "2"                # which SIM is the party line (1 or 2); texts to the other SIM are ignored
 
 [[durable_objects.bindings]]
 name = "GAME"

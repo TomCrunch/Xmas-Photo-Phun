@@ -34,9 +34,9 @@ The challenges are in [`worker/src/challenges.js`](worker/src/challenges.js), so
 
 The game runs on your own Pixel, which has two numbers: your personal one and the party line. The game only answers texts to the party line and only replies from it. Texts to your personal number are ignored.
 
-1. Install **SMS Gate** ("SMS Gateway for Android") from the Play Store or [sms-gate.app](https://sms-gate.app).
-2. Open it, give it the permissions it asks for (SMS, phone, notifications), and turn on **Cloud server**. Tap **Online** on the Home tab.
-3. Write down the **username** and **password** shown on the Home tab.
+1. Install **SMS Gate** by capcom6. It is **not** on the Play Store (apps there with similar names are different and won't work). On the Pixel, open [github.com/capcom6/android-sms-gateway/releases](https://github.com/capcom6/android-sms-gateway/releases), download the `.apk` file from the latest release, open it, and allow Chrome to install unknown apps when asked.
+2. Open it, give it the permissions it asks for (SMS, phone, notifications), turn on the **Cloud Server** switch, and tap **Start Service** (keep **Sign Up** selected if a registration box appears).
+3. Write down the **username** and **password** that appear in the **Cloud Server** section.
 4. Go to **Settings → Webhooks** and copy the **Signing Key**.
 5. Find out which SIM is the party line. In Android **Settings → Network & internet → SIMs**, the order there is usually SIM 1 and SIM 2. Put that number in `GAME_SIM` in [`worker/wrangler.toml`](worker/wrangler.toml) (it's set to `2` now). The dry run below double-checks it.
 6. In Google Messages, make sure **auto-download MMS** is on. Leave Messages as the default texting app.

@@ -73,6 +73,9 @@ async function webhook(req, env, ctx) {
 
   const evt = JSON.parse(raw);
   const p = evt.payload || {};
+  // Texts and photos from the same phone can arrive with differently formatted numbers
+  // (e.g. "+17635551234" vs "7635551234"), so normalize to +1XXXXXXXXXX.
+  if (p.sender) p.sender = normalizePhone(p.sender);
   const g = game(env);
   // Only play on the party line. On a dual-SIM phone, texts to your personal number are ignored.
   if (env.GAME_SIM && p.simNumber != null && String(p.simNumber) !== String(env.GAME_SIM)) {
@@ -105,7 +108,7 @@ async function webhook(req, env, ctx) {
         return json({ ok: true });
       }
 
-      let ctype = img.contentType.toLowerCase().split(";")[0].trim();
+      let ctype = sniffImageType(img.data) || img.contentType.toLowerCase().split(";")[0].trim();
       if (ctype === "image/jpg") ctype = "image/jpeg";
       if (!SUPPORTED.has(ctype)) {
         ctx.waitUntil(sendSms(env, p.sender, "That file type didn't work. Try a regular photo (JPG or PNG)."));
@@ -196,6 +199,23 @@ async function logToSheet(env, row) {
   } catch (e) {
     console.log("Sheet log failed:", e.message || e);
   }
+}
+
+function normalizePhone(raw) {
+  const d = String(raw).replace(/\D/g, "");
+  if (d.length === 10) return `+1${d}`;
+  if (d.length === 11 && d.startsWith("1")) return `+${d}`;
+  return String(raw).trim();
+}
+
+// Phones sometimes label a photo with the wrong type; Claude rejects a mismatch, so check the bytes.
+function sniffImageType(b64) {
+  const h = String(b64).slice(0, 16);
+  if (h.startsWith("/9j/")) return "image/jpeg";
+  if (h.startsWith("iVBORw0KGgo")) return "image/png";
+  if (h.startsWith("R0lGOD")) return "image/gif";
+  if (h.startsWith("UklGR")) return "image/webp";
+  return null;
 }
 
 function safeAtob(s) {

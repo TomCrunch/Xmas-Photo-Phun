@@ -27,6 +27,27 @@ Respond with ONLY a JSON object, no other text:
 export async function judgePhoto(env, { challenge, name, b64, ctype }) {
   if (!env.ANTHROPIC_API_KEY) return mockJudge(challenge, name);
 
+  // Ask once; if the answer isn't usable JSON, ask again more firmly, then fall back.
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const text = await askClaude(env, { challenge, name, b64, ctype, firm: attempt > 1 });
+    try {
+      return parseJudgement(text);
+    } catch {
+      console.log(`Judge gave no usable JSON (attempt ${attempt}): ${text.slice(0, 300)}`);
+    }
+  }
+  // Still nothing usable (the judge may have declined to rate the photo). Score it modestly
+  // and hold it for the host to approve before it reaches the TV.
+  return {
+    match: 5, style: 5,
+    caption: "The judge was speechless. Make of that what you will.",
+    reply: `+10, ${name}! The judge was speechless on that one.`,
+    guess: null,
+    safe_for_tv: false,
+  };
+}
+
+async function askClaude(env, { challenge, name, b64, ctype, firm }) {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -48,7 +69,8 @@ export async function judgePhoto(env, { challenge, name, b64, ctype }) {
               text:
                 `Challenge: ${challenge.title}\n` +
                 `Judging notes: ${challenge.rubric}\n` +
-                `Sender's name: ${name}\n\nJudge this photo.`,
+                `Sender's name: ${name}\n\nJudge this photo.` +
+                (firm ? "\n\nReply with ONLY the JSON object described in your instructions, even if the photo doesn't fit the challenge (then give it a low score) or isn't suitable for the TV (then set safe_for_tv to false)." : ""),
             },
           ],
         },
@@ -61,8 +83,7 @@ export async function judgePhoto(env, { challenge, name, b64, ctype }) {
     throw new Error(`Claude API ${res.status}: ${t.slice(0, 300)}`);
   }
   const data = await res.json();
-  const text = (data.content || []).filter((c) => c.type === "text").map((c) => c.text).join("");
-  return parseJudgement(text);
+  return (data.content || []).filter((c) => c.type === "text").map((c) => c.text).join("");
 }
 
 export function parseJudgement(text) {

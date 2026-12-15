@@ -116,8 +116,10 @@
   #intro .emoji { font-size: 9vw; line-height: 1; animation: pop .7s cubic-bezier(.2,1.6,.4,1); }
   #intro h2 { font-family: var(--display); font-weight: 800; font-size: 6vw; line-height: 1; letter-spacing: -.02em; max-width: 80vw; text-wrap: balance; }
   #intro .hint { font-size: 2vw; color: var(--mist); }
-  #intro .go { margin-top: 1vw; font-size: 1.6vw; }
-  #intro .go b { color: var(--gold); }
+  #intro .gorow { margin-top: 1.4vw; display: flex; gap: 2vw; align-items: center; justify-content: center; }
+  #intro .qr { width: 11vw; height: 11vw; }
+  #intro .go { font-size: 2vw; text-align: left; }
+  #intro .go b { color: var(--gold); display: block; font-family: var(--display); font-size: 3.4vw; line-height: 1.1; }
 
   #voting { grid-template-rows: auto 1fr; gap: 1.4vw; padding: 2vw 2.4vw; }
   #voting .vh { display: flex; justify-content: space-between; align-items: center; }
@@ -227,7 +229,10 @@
   <div class="emoji" id="introEmoji">🎄</div>
   <h2 id="introTitle"></h2>
   <div class="hint" id="introHint"></div>
-  <div class="go">Text your photo to <b id="phone3"></b></div>
+  <div class="gorow">
+    <div class="qr" id="qr3"></div>
+    <div class="go">Text your photo to <b id="phone3"></b></div>
+  </div>
 </div>
 
 <div class="ov" id="voting">
@@ -335,6 +340,7 @@ function render(st) {
   ["phone1", "phone2", "phone3"].forEach((id) => ($(id).textContent = phone));
   renderQR($("qr1"), st.phone);
   renderQR($("qr2"), st.phone);
+  renderQR($("qr3"), st.phone);
 
   // header
   if (st.challenge) {
@@ -388,7 +394,11 @@ function render(st) {
   for (const r of [...(st.recent || [])].reverse()) {
     if (!seenIds.has(r.id)) {
       seenIds.add(r.id);
-      if (!firstLoad) newQueue.push(r);
+      if (!firstLoad) {
+        newQueue.push(r);
+        // First photo for the current challenge: drop the challenge card and show the photos
+        if (st.challenge && r.challenge === st.challenge.n - 1) show("intro", false);
+      }
     }
   }
   renderStrip(st.recent || []);
@@ -453,8 +463,7 @@ function playIntro(c) {
   $("introHint").textContent = c.hint;
   show("intro", true);
   const e = $("introEmoji"); e.style.animation = "none"; void e.offsetWidth; e.style.animation = "";
-  clearTimeout(introTimeout);
-  introTimeout = setTimeout(() => show("intro", false), 120000); // challenge card stays up for 2 minutes
+  clearTimeout(introTimeout); // the card stays up until the first photo for this challenge arrives
 }
 
 function renderVote(v, pv) {

@@ -414,7 +414,7 @@ function render(st) {
   lastPhase = st.phase;
 }
 
-// ---------- photo wall: 3 big photos, one slot changes every second ----------
+// ---------- photo wall: 3 big photos, one slot changes every 5 seconds ----------
 let slotTurn = 0;
 const slotIds = [null, null, null];
 async function fillSlot(i, r, isNew) {
@@ -447,13 +447,18 @@ function nextPhoto() {
   }
   return null; // every photo is already on screen
 }
+const SWAP_EVERY_MS = 5000; // one of the 3 photos changes every 5 seconds, so each stays up 15 seconds
+let lastSwap = 0;
 function rotate() {
   if (!S || S.phase === "lobby" || S.phase === "finale") return;
-  // Fill any empty slot right away; otherwise change one slot per second, in turn.
+  // Fill any empty slot right away; otherwise change one slot every 5 seconds, in turn.
   let i = slotIds.indexOf(null);
-  if (i < 0) { i = slotTurn; slotTurn = (slotTurn + 1) % 3; }
+  if (i < 0) {
+    if (Date.now() - lastSwap < SWAP_EVERY_MS) return;
+    i = slotTurn; slotTurn = (slotTurn + 1) % 3;
+  }
   const pick = nextPhoto();
-  if (pick) fillSlot(i, pick.r, pick.isNew);
+  if (pick) { fillSlot(i, pick.r, pick.isNew); lastSwap = Date.now(); }
 }
 
 async function renderStrip(recent) {

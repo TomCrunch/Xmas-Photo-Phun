@@ -37,12 +37,13 @@
   .app { position: relative; z-index: 1; height: 100vh; display: grid; grid-template-rows: auto 1fr auto; gap: 1.4vw; padding: 1.6vw 2vw 1.4vw; }
 
   /* header */
-  header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 2vw; }
+  header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2vw; }
+  header .chal-pill { justify-self: center; }
   .brand { font-family: var(--display); font-weight: 800; font-size: 2.1vw; letter-spacing: -.02em; }
   .brand em { font-style: normal; color: var(--gold); }
-  .chal-pill { display: flex; align-items: center; gap: 1vw; background: rgba(0,0,0,.25); border: 1px solid var(--line); padding: .7vw 1.6vw .7vw 1vw; border-radius: 99px; max-width: 56vw; }
-  .chal-pill .num { background: var(--berry); color: var(--cream); font-weight: 700; border-radius: 99px; padding: .25vw .9vw; font-size: 1.05vw; white-space: nowrap; }
-  .chal-pill .title { font-family: var(--display); font-weight: 600; font-size: 1.9vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chal-pill { display: flex; align-items: center; gap: 1.2vw; background: rgba(0,0,0,.25); border: 1px solid var(--line); padding: .8vw 2vw .8vw 1.1vw; border-radius: 99px; max-width: 64vw; }
+  .chal-pill .num { background: var(--berry); color: var(--cream); font-weight: 700; border-radius: 99px; padding: .35vw 1vw; font-size: 1.4vw; white-space: nowrap; }
+  .chal-pill .title { font-family: var(--display); font-weight: 800; font-size: 2.8vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .timer { justify-self: end; font-variant-numeric: tabular-nums; font-family: var(--display); font-weight: 800; font-size: 2.6vw; color: var(--gold); }
   .timer.low { color: var(--berry-2); animation: pulse 1s infinite; }
   .timer small { font-family: var(--body); font-weight: 500; font-size: .9vw; color: var(--mist); margin-right: .6vw; letter-spacing: .08em; text-transform: uppercase; }
@@ -339,8 +340,9 @@ function render(st) {
   if (st.challenge) {
     $("cNum").textContent = `${st.challenge.n} / ${st.challenge.total}`;
     $("cTitle").textContent = `${st.challenge.emoji} ${st.challenge.title}`;
+    $("cTitle").style.fontSize = st.challenge.title.length > 30 ? "2.1vw" : ""; // long titles fit on one line
   }
-  if (st.phase === "voting") { $("cNum").textContent = "VOTE"; $("cTitle").textContent = "🗳️ Text your vote"; }
+  if (st.phase === "voting") { $("cNum").textContent = "VOTE"; $("cTitle").textContent = "🗳️ Text your vote"; $("cTitle").style.fontSize = ""; }
   show("pausedBanner", st.paused);
 
   // lobby
@@ -452,7 +454,7 @@ function playIntro(c) {
   show("intro", true);
   const e = $("introEmoji"); e.style.animation = "none"; void e.offsetWidth; e.style.animation = "";
   clearTimeout(introTimeout);
-  introTimeout = setTimeout(() => show("intro", false), 8000);
+  introTimeout = setTimeout(() => show("intro", false), 120000); // challenge card stays up for 2 minutes
 }
 
 function renderVote(v, pv) {

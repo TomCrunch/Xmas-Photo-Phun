@@ -1,7 +1,7 @@
 // The game itself: one Durable Object holds all players, photos, scores and
 // the current phase. Everything is stored in its built-in SQLite database.
 import { DurableObject } from "cloudflare:workers";
-import { CHALLENGES } from "./challenges.js";
+import { CHALLENGES, VOTING } from "./challenges.js";
 
 const now = () => Date.now();
 const num = (v, d) => (Number.isFinite(Number(v)) && v !== "" && v != null ? Number(v) : d);
@@ -95,7 +95,7 @@ export class Game extends DurableObject {
   startChallenge(s, idx) {
     s.phase = "challenge";
     s.idx = idx;
-    s.endsAt = now() + this.cfg().challengeMs;
+    s.endsAt = now() + (CHALLENGES[idx].minutes ? CHALLENGES[idx].minutes * 60000 : this.cfg().challengeMs);
     s.paused = false;
     const c = CHALLENGES[idx];
     s.announce.push(`🎄 Challenge ${idx + 1}/${CHALLENGES.length}: ${c.title}! ${c.hint} Text a photo now.`);
@@ -108,7 +108,7 @@ export class Game extends DurableObject {
       this.startChallenge(s, 0);
     } else if (s.phase === "challenge") {
       const last = s.idx >= CHALLENGES.length - 1;
-      const voteDue = last || (s.idx + 1) % c.voteEvery === 0;
+      const voteDue = VOTING && (last || (s.idx + 1) % c.voteEvery === 0);
       if (voteDue && this.openVote(s)) {
         // now voting
       } else if (last) {
@@ -388,7 +388,7 @@ export class Game extends DurableObject {
         if (s.phase !== "finale") this.advance(s);
         break;
       case "prev":
-        if (s.phase === "challenge" && s.idx > 0) { s.idx--; s.endsAt = now() + c.challengeMs; s.paused = false; this.setState(s); }
+        if (s.phase === "challenge" && s.idx > 0) { this.startChallenge(s, s.idx - 1); this.setState(s); }
         break;
       case "goto": {
         const i = Number(args.idx);

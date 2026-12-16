@@ -31,10 +31,10 @@ export const CHALLENGES = [
   {
     title: "A Photo of Gary",
     emoji: "⏱️",
-    hint: "You only have 1 minute!",
+    hint: "Find Gary in the Santa hat. You have 1 minute!",
     minutes: 1,
     rubric:
-      "A speed round: everyone races to snap a photo of Gary, a guest at the party. You can't know who anyone is, so assume the main person in the photo is Gary and call him Gary in the caption. Never doubt or guess whether it's really him. Reward fun over accuracy: Gary mid-action, a great reaction, a group photo-bombing Gary, or a creative angle. A photo with no person in it gets 0-2 for match.",
+      "A speed round: everyone races to snap a photo of Gary, who is wearing a Santa hat. Don't try to recognize anyone's face. The rule is simple: the photo counts only if it clearly shows a person wearing a Santa hat. If you see one, treat that person as Gary and call him Gary in the caption, without doubting it. If no Santa hat is visible, give 0-2 for match and tease them for missing the hat. Reward fun: Gary mid-action, a great reaction, people photobombing Gary, or a creative angle.",
   },
   {
     title: "Someone You'd Like to Catch Under the Mistletoe",

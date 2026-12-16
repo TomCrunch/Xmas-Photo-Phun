@@ -1,6 +1,11 @@
 // The 10 challenges, in order. Edit titles, hints and rubrics freely.
 // `approval: true` means photos for that challenge wait for the host
 // to approve them before they appear on the TV.
+// `minutes` overrides how long that one challenge runs (default is CHALLENGE_MINUTES).
+
+// No voting rounds: whoever has the most points after the last challenge wins.
+export const VOTING = false;
+
 export const CHALLENGES = [
   {
     title: "Best Decoration Photo",
@@ -24,11 +29,12 @@ export const CHALLENGES = [
       "Number of people, motion or clinking glasses, over-the-top faces, drinks held high with drama.",
   },
   {
-    title: "Photo From a Dark Area",
-    emoji: "🔦",
-    hint: "Find the shadows.",
+    title: "A Photo of Gary",
+    emoji: "⏱️",
+    hint: "You only have 1 minute!",
+    minutes: 1,
     rubric:
-      "Mood and mystery. Darkness is the point, so never penalize it. Bonus if it's hard to tell what's going on.",
+      "A speed round: everyone races to snap a photo of Gary, a guest at the party. You can't know who anyone is, so assume the main person in the photo is Gary and call him Gary in the caption. Never doubt or guess whether it's really him. Reward fun over accuracy: Gary mid-action, a great reaction, a group photo-bombing Gary, or a creative angle. A photo with no person in it gets 0-2 for match.",
   },
   {
     title: "Someone You'd Like to Catch Under the Mistletoe",
@@ -36,7 +42,6 @@ export const CHALLENGES = [
     hint: "Charm counts. Consent required.",
     rubric:
       "Charm, creativity and staging (props, actual mistletoe, a hopeful look). Judge the photo, never the people in it.",
-    approval: true,
   },
   {
     title: "Saddest-Looking Cookie",

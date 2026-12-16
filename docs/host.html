@@ -144,7 +144,7 @@ function render(st) {
   if (st.phase === "challenge") {
     c = btn("Next ⏭", "next", {}, "primary") + btn("+5 min", "extend") +
         (st.paused ? btn("▶ Resume", "resume", {}, "gold") : btn("⏸ Pause", "pause")) +
-        btn("🗳 Vote now", "vote") + btn("⏮ Previous", "prev") + btn("🏆 End game", "finale");
+        btn("⏮ Previous", "prev") + btn("🏆 End game", "finale");
   }
   if (st.phase === "voting") c = btn("Close vote ⏭", "endvote", {}, "primary") + btn("+5 min", "extend") +
         (st.paused ? btn("▶ Resume", "resume", {}, "gold") : btn("⏸ Pause", "pause")) + btn("🏆 End game", "finale");
